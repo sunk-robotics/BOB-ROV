@@ -1,0 +1,13 @@
+# EXAMPLE GEOMETRY. Replace every value with the real arm's before powering it.
+# Frame: x forward, y left, z up. Origins are measured from the previous joint at zero angle.
+end_effector_node:
+  ros__parameters:
+    joint_names: [base_yaw, shoulder_pitch, elbow_pitch, wrist_pitch]
+    joint_origins_metres: [0.0, 0.0, 0.0,   0.0, 0.0, 0.10,   0.30, 0.0, 0.0,   0.25, 0.0, 0.0]
+    joint_axes:           [0.0, 0.0, 1.0,   0.0, 1.0, 0.0,    0.0, 1.0, 0.0,    0.0, 1.0, 0.0]
+    tool_offset_metres: [0.10, 0.0, 0.0]
+    joint_minimum_radians: [-1.5, -1.5, -0.1, -1.5]
+    joint_maximum_radians: [1.5, 1.5, 2.5, 1.5]
+    maximum_joint_speed_radians_per_second: 0.5
+    damping: 0.05
+    timeout_ms: 250

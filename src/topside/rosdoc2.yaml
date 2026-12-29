@@ -1,0 +1,11 @@
+type: "rosdoc2 config"
+version: 1
+
+---
+settings:
+  generate_package_index: true
+builders:
+  - sphinx:
+      name: "topside"
+      sphinx_sourcedir: "docs"
+      output_dir: ""

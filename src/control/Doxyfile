@@ -1,0 +1,14 @@
+PROJECT_NAME           = "control"
+INPUT                  = include src
+RECURSIVE              = YES
+FILE_PATTERNS          = *.cpp *.hpp *.h
+EXTRACT_ALL            = YES
+EXTRACT_STATIC         = YES
+MACRO_EXPANSION        = YES
+EXPAND_ONLY_PREDEF     = YES
+PREDEFINED             = "RCLCPP_COMPONENTS_REGISTER_NODE(component_type)="
+GENERATE_HTML          = YES
+GENERATE_LATEX         = NO
+@INCLUDE = ../../docs/doxygen/Doxyfile.theme
+INPUT                 += control-api.md
+USE_MDFILE_AS_MAINPAGE = control-api.md

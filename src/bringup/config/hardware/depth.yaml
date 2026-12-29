@@ -1,0 +1,11 @@
+depth_node:
+  ros__parameters:
+    pub_rate_hz: 100
+    i2c_bus: 1
+
+    pressure_topic: pressure/pressure
+    temperature_topic: pressure/temp
+    link: depth_sensor_link
+
+    pressure_variance: 0.0
+    temp_variance: 0.0

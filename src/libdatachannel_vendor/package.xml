@@ -3,7 +3,7 @@
 <package format="3">
   <name>libdatachannel_vendor</name>
   <version>0.0.1</version>
-  <description>Vendor package for libdatachannel v0.24.3</description>
+  <description>Vendor package for libdatachannel v0.25.0</description>
   <maintainer email="rtificr@gmail.com">Alachie</maintainer>
   <license>GPL-3.0-or-later</license>
 
@@ -12,5 +12,6 @@
 
   <export>
     <build_type>ament_cmake</build_type>
+    <rosdoc2>rosdoc2.yaml</rosdoc2>
   </export>
 </package>

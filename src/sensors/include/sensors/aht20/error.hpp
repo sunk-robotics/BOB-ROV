@@ -91,7 +91,7 @@ namespace std
 {
   /// Enables implicit conversion of `aht20::ErrorCode` to `std::error_code`.
   template<>
-  struct is_error_code_enum<aht20::ErrorCode> : true_type {};
+  struct is_error_code_enum<sensors::aht20::ErrorCode> : true_type {};
 }  // namespace std
 
 

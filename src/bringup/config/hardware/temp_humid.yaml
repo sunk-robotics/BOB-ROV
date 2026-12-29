@@ -2,15 +2,14 @@
 # @file temp_humid.yaml
 # Configuration parameters for the @ref TempHumidSensorNode.
 
-sensors:
-  temp_humid_node:
-    ros__parameters:
-      pub_rate_hz: 10
+temp_humid_sensor_node:
+  ros__parameters:
+    pub_rate_hz: 10
 
-      i2c_bus: 1
+    i2c_bus: 1
 
-      measurement_timeout_us: 100
-      measurement_poll_period_us: 5
+    measurement_timeout_ms: 100
+    measurement_poll_period_ms: 5
 
-      temperature_topic: temphumid/temp
-      humidity_topic: temphumid/humid
+    temperature_topic: temphumid/temp
+    humidity_topic: temphumid/humid

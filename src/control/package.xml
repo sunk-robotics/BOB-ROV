@@ -3,7 +3,7 @@
 <package format="3">
   <name>control</name>
   <version>0.0.0</version>
-  <description>TODO: Package description</description>
+  <description>ROS 2 throttle interlock and SPI driver for the eight-channel STM32 motor controller.</description>
   <maintainer email="rtificr@gmail.com">alachie</maintainer>
   <license>GPL-3.0-or-later</license>
 
@@ -14,9 +14,12 @@
 
   <depend>rclcpp</depend>
   <depend>rclcpp_components</depend>
-  <depend>spi_utils</depend>
+  <depend>interfaces</depend>
+  <depend>std_srvs</depend>
+  <depend>spi</depend>
 
   <export>
     <build_type>ament_cmake</build_type>
+    <rosdoc2>rosdoc2.yaml</rosdoc2>
   </export>
 </package>

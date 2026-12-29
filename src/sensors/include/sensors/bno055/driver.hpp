@@ -14,7 +14,7 @@
 
 #include "sensors/bno055/configuration.hpp"
 #include "sensors/bno055/error.hpp"
-#include <i2c/i2c_bus.hpp>
+#include "i2c/transport.hpp"
 
 extern "C"
 {
@@ -24,7 +24,7 @@ extern "C"
 namespace sensors::bno055
 {
 
-/// RAII wrapper that connects the Bosch BNO055 vendor library to an `I2cBus`.
+/// RAII wrapper that connects the Bosch BNO055 vendor library to an I2C transport.
 /** The vendor library is blocking by design: it calls back into `delay_milliseconds_callback()`
  * during initialization and mode switches, so `create()` blocks for those delays. There is
  * therefore no non-blocking state machine here, unlike the AHT20 and LD drivers.
@@ -45,7 +45,7 @@ class Driver
    *
    *  @return The driver, or the first `ErrorCode` that occurred. */
   [[nodiscard]] static std::expected<std::unique_ptr<Driver>, std::error_code> create(
-      std::shared_ptr<I2cBus> bus,
+      std::shared_ptr<i2c::Transport> bus,
       Configuration configuration = Configuration{}
   ) noexcept
   {
@@ -70,7 +70,7 @@ class Driver
   }
 
  private:
-  Driver(std::shared_ptr<I2cBus> bus, I2cAddress i2c_address) : bus_(std::move(bus))
+  Driver(std::shared_ptr<i2c::Transport> bus, I2cAddress i2c_address) : bus_(std::move(bus))
   {
     device_.dev_addr = static_cast<u8>(i2c_address);
     device_.bus_write = &Driver::bus_write_callback;
@@ -119,7 +119,7 @@ class Driver
     message[0] = register_address;
     std::copy_n(data, length, message.begin() + 1);
 
-    auto* bus = static_cast<I2cBus*>(userdata);
+    auto* bus = static_cast<i2c::Transport*>(userdata);
     const auto result =
         bus->write(device_address, std::span<const uint8_t>{message.data(), 1u + length});
     return result ? BNO055_SUCCESS : BNO055_ERROR;
@@ -133,7 +133,7 @@ class Driver
       void* userdata
   ) noexcept
   {
-    auto* bus = static_cast<I2cBus*>(userdata);
+    auto* bus = static_cast<i2c::Transport*>(userdata);
 
     // Write the register address, then read the data back.
     const std::array<uint8_t, 1> request{register_address};
@@ -150,7 +150,7 @@ class Driver
   /// The vendor library keeps a global pointer to the active device, so only one can exist.
   static inline std::atomic<bool> instance_exists_{false};
 
-  std::shared_ptr<I2cBus> bus_;
+  std::shared_ptr<i2c::Transport> bus_;
   bno055_t device_{};
 };
 

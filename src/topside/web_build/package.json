@@ -1,0 +1,14 @@
+{
+  "name": "bob-rov-telemetry-web",
+  "private": true,
+  "dependencies": {
+    "js-yaml": "^4.3.3",
+    "protobufjs": "^8.8.1",
+    "protobufjs-cli": "^2.7.1"
+  },
+  "overrides": {
+    "protobufjs-cli": {
+      "glob": "^15.0.16"
+    }
+  }
+}

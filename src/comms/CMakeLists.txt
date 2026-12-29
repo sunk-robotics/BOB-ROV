@@ -14,32 +14,44 @@ find_package(ament_cmake REQUIRED)
 find_package(rclcpp REQUIRED)
 find_package(rclcpp_components REQUIRED)
 find_package(libdatachannel_vendor REQUIRED)
-find_package(LibDataChannel REQUIRED)
+find_package(LibDataChannel 0.25.0 CONFIG REQUIRED)
 find_package(geometry_msgs REQUIRED)
 find_package(sensor_msgs REQUIRED)
+find_package(interfaces REQUIRED)
 find_package(ament_index_cpp REQUIRED)
-
-add_library(webrtc_node SHARED src/webrtc_node.cpp)
+find_package(Protobuf REQUIRED MODULE)
+find_package(protocol REQUIRED)
+set(protocol_schema_directory "${protocol_DIR}/../proto")
+protobuf_generate_cpp(protocol_sources protocol_headers
+  "${protocol_schema_directory}/telemetry.proto"
+  "${protocol_schema_directory}/control.proto"
+)
+add_library(webrtc_node SHARED
+  src/webrtc_node.cpp
+  ${protocol_sources}
+  ${protocol_headers}
+)
 
 target_include_directories(webrtc_node PUBLIC include)
+target_include_directories(webrtc_node PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")
 
 include(FetchContent)
-FetchContent_Declare(
+fetchcontent_declare(
   httplib
   GIT_REPOSITORY https://github.com/yhirose/cpp-httplib.git
-  GIT_TAG        v0.63.0
+  GIT_TAG        v0.72.0
   EXCLUDE_FROM_ALL
 )
 
 # build independently please
 set(HTTPLIB_INSTALL OFF CACHE BOOL "" FORCE)
-FetchContent_MakeAvailable(httplib)
+fetchcontent_makeavailable(httplib)
 target_compile_definitions(webrtc_node PRIVATE
   CPPHTTPLIB_THREAD_POOL_COUNT=1
   CPPHTTPLIB_THREAD_POOL_MAX_COUNT=1
 )
 
-target_link_libraries(webrtc_node LibDataChannel::LibDataChannel httplib::httplib)
+target_link_libraries(webrtc_node LibDataChannel::LibDataChannel httplib::httplib protobuf::libprotobuf)
 
 ament_target_dependencies(
   webrtc_node
@@ -47,6 +59,7 @@ ament_target_dependencies(
   rclcpp_components
   geometry_msgs
   sensor_msgs
+  interfaces
   ament_index_cpp
 )
 
@@ -58,9 +71,12 @@ rclcpp_components_register_node(
 
 install(TARGETS webrtc_node DESTINATION lib/)
 install(TARGETS webrtc_node_exe DESTINATION lib/${PROJECT_NAME})
-install(DIRECTORY webgui/ DESTINATION share/${PROJECT_NAME}/webgui)
+
 
 if(BUILD_TESTING)
+  enable_testing()
+  add_subdirectory(tests)
+
   find_package(ament_lint_auto REQUIRED)
   # the following line skips the linter which checks for copyrights
   # comment the line when a copyright and license is added to all source files
@@ -69,6 +85,7 @@ if(BUILD_TESTING)
   # comment the line when this package is in a git repo and when
   # a copyright and license is added to all source files
   set(ament_cmake_cpplint_FOUND TRUE)
+  list(APPEND AMENT_LINT_AUTO_EXCLUDE ament_cmake_uncrustify)
   ament_lint_auto_find_test_dependencies()
 endif()
 

@@ -1,0 +1,15 @@
+type: "rosdoc2 config"
+version: 1
+
+---
+settings:
+  generate_package_index: true
+builders:
+  - doxygen:
+      name: "control C++ API"
+      output_dir: "generated/doxygen"
+      doxyfile: "Doxyfile"
+  - sphinx:
+      name: "control"
+      sphinx_sourcedir: "docs"
+      output_dir: ""

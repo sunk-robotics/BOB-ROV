@@ -3,7 +3,7 @@
 <package format="3">
   <name>sensors</name>
   <version>0.0.0</version>
-  <description>TODO: Package description</description>
+  <description>I2C drivers and ROS 2 components for the ROV's inertial, environmental, and pressure sensors.</description>
   <maintainer email="rtificr@gmail.com">alachie</maintainer>
   <license>GPL-3.0-only</license>
 
@@ -15,7 +15,8 @@
   <depend>rclcpp</depend>
   <depend>sensor_msgs</depend>
   <depend>rclcpp_components</depend>
-  <depend>i2c_utils</depend>
+  <depend>rcl_interfaces</depend>
+  <depend>i2c</depend>
   <depend>bno055_vendor</depend>
 
   <export>

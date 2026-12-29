@@ -1,0 +1,15 @@
+type: "rosdoc2 config"
+version: 1
+
+---
+settings:
+  generate_package_index: true
+builders:
+  - doxygen:
+      name: "i2c C++ API"
+      output_dir: "generated/doxygen"
+      doxyfile: "Doxyfile"
+  - sphinx:
+      name: "i2c"
+      sphinx_sourcedir: "docs"
+      output_dir: ""

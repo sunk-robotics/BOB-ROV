@@ -1,13 +1,23 @@
+#include <array>
+#include <chrono>
+#include <cstdint>
 #include <format>
+#include <limits>
+#include <memory>
 #include <stdexcept>
 #include <string>
+#include <utility>
 
 #include "i2c/i2c_bus.hpp"
+#include "rcl_interfaces/msg/floating_point_range.hpp"
+#include "rcl_interfaces/msg/integer_range.hpp"
+#include "rcl_interfaces/msg/parameter_descriptor.hpp"
 #include "rclcpp/rclcpp.hpp"
 #include "rclcpp_components/register_node_macro.hpp"
 #include "sensor_msgs/msg/imu.hpp"
 #include "sensor_msgs/msg/magnetic_field.hpp"
-#include "sensors/bno055_driver.hpp"
+#include "sensors/bno055/configuration.hpp"
+#include "sensors/bno055/driver.hpp"
 
 namespace sensors
 {
@@ -55,7 +65,7 @@ namespace sensors
 
       const auto pub_rate_hz = this->get_parameter("pub_rate_hz").as_int();
       const auto bus_num = static_cast<I2cBus::BusNum>(this->get_parameter("i2c_bus").as_int());
-      const bool use_alternate_addr = this->get_parameter("use_alternate_i2c_addr").as_bool();
+      const bool use_alternate_address = this->get_parameter("use_alternate_i2c_addr").as_bool();
 
       enable_orientation_ = this->get_parameter("enable_orientation").as_bool();
       enable_accel_ = this->get_parameter("enable_accel").as_bool();
@@ -103,23 +113,22 @@ namespace sensors
         throw std::runtime_error(msg);
       }
 
-      u8 op_mode;
-      if (enable_orientation_) {
-        op_mode = BNO055_OPERATION_MODE_NDOF;
-      } else {
-        // index into constant array to retrieve correct mode value for enabled sensors
-        uint8_t idx = (enable_accel_ << 2) | (enable_mag_ << 1) | enable_gyro_;
-        op_mode = kSensorModeTable[idx];
-      }
+      const auto enabled_sensor_index = (enable_accel_ << 2) | (enable_mag_ << 1) | enable_gyro_;
+      const bno055::Configuration configuration{
+          .i2c_address =
+              use_alternate_address ? bno055::I2cAddress::alternate : bno055::I2cAddress::primary,
+          .operation_mode = enable_orientation_ ? bno055::OperationMode::nine_degrees_of_freedom
+                                                : kSensorModeTable[enabled_sensor_index]
+      };
 
-      auto sensor_res = Bno055Driver::create(bus.value(), use_alternate_addr, op_mode);
-      if (!sensor_res) {
-        auto msg =
-            std::format("Failed to initialize IMU sensor! Error: {}", sensor_res.error().message());
-        RCLCPP_FATAL(get_logger(), "%s", msg.c_str());
-        throw std::runtime_error(msg);
+      auto sensor = bno055::Driver::create(std::move(*bus), configuration);
+      if (!sensor) {
+        const auto message =
+            std::format("Failed to initialize IMU sensor! Error: {}", sensor.error().message());
+        RCLCPP_FATAL(get_logger(), "%s", message.c_str());
+        throw std::runtime_error(message);
       }
-      sensor_ = std::move(sensor_res.value());
+      sensor_ = std::move(*sensor);
       RCLCPP_INFO(get_logger(), "Initialized IMU sensor!");
 
       auto period = std::chrono::duration<double>(1.0 / pub_rate_hz);
@@ -134,16 +143,17 @@ namespace sensors
         bool imu_ok = true;
         sensor_msgs::msg::Imu imu_msg;
 
-        if (enable_orientation_ && bno055_read_quaternion_wxyz(&orientation_vals_) == BNO055_ERROR)
+        if (enable_orientation_
+            && bno055_read_quaternion_wxyz(&orientation_vals_) != BNO055_SUCCESS)
         {
           RCLCPP_ERROR(get_logger(), "Error encountered while reading IMU orientation data!");
           imu_ok = false;
         }
-        if (imu_ok && enable_accel_ && bno055_read_accel_xyz(&accel_vals_) == BNO055_ERROR) {
+        if (imu_ok && enable_accel_ && bno055_read_accel_xyz(&accel_vals_) != BNO055_SUCCESS) {
           RCLCPP_ERROR(get_logger(), "Error encountered while reading IMU accelerometer!");
           imu_ok = false;
         }
-        if (imu_ok && enable_gyro_ && bno055_read_gyro_xyz(&gyro_vals_) == BNO055_ERROR) {
+        if (imu_ok && enable_gyro_ && bno055_read_gyro_xyz(&gyro_vals_) != BNO055_SUCCESS) {
           RCLCPP_ERROR(get_logger(), "Error encountered while reading IMU gyroscope!");
           imu_ok = false;
         }
@@ -177,8 +187,8 @@ namespace sensors
       }
 
       if (enable_mag_) {
-        if (bno055_read_mag_xyz(&mag_vals_) == BNO055_ERROR) {
-          RCLCPP_ERROR(get_logger(), "Error encountered while reading IMU magnometer!");
+        if (bno055_read_mag_xyz(&mag_vals_) != BNO055_SUCCESS) {
+          RCLCPP_ERROR(get_logger(), "Error encountered while reading IMU magnetometer!");
         } else {
           sensor_msgs::msg::MagneticField mag_msg;
           mag_msg.header.stamp = this->now();
@@ -240,18 +250,18 @@ namespace sensors
   };
     // clang-format on
 
-    static constexpr std::array<u8, 8> kSensorModeTable{
-        0,                              // 000 - none (invalid)
-        BNO055_OPERATION_MODE_GYRONLY,  // 001
-        BNO055_OPERATION_MODE_MAGONLY,  // 010
-        BNO055_OPERATION_MODE_MAGGYRO,  // 011
-        BNO055_OPERATION_MODE_ACCONLY,  // 100
-        BNO055_OPERATION_MODE_ACCGYRO,  // 101
-        BNO055_OPERATION_MODE_ACCMAG,   // 110
-        BNO055_OPERATION_MODE_AMG,      // 111
+    static constexpr std::array<bno055::OperationMode, 8> kSensorModeTable{
+        bno055::OperationMode::configuration,
+        bno055::OperationMode::gyroscope_only,
+        bno055::OperationMode::magnetometer_only,
+        bno055::OperationMode::magnetometer_gyroscope,
+        bno055::OperationMode::accelerometer_only,
+        bno055::OperationMode::accelerometer_gyroscope,
+        bno055::OperationMode::accelerometer_magnetometer,
+        bno055::OperationMode::accelerometer_magnetometer_gyroscope,
     };
 
-    std::unique_ptr<Bno055Driver> sensor_;
+    std::unique_ptr<bno055::Driver> sensor_;
 
     rclcpp::TimerBase::SharedPtr timer_;
     rclcpp::Publisher<sensor_msgs::msg::Imu>::SharedPtr imu_publisher_;

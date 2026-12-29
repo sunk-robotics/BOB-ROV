@@ -3,16 +3,22 @@
 <package format="3">
   <name>bringup</name>
   <version>0.0.0</version>
-  <description>TODO: Package description</description>
+  <description>Launch files and hardware parameter sets for the BOB ROV ROS 2 workspace.</description>
   <maintainer email="rtificr@gmail.com">alachie</maintainer>
   <license>GPL-3.0-or-later</license>
 
   <buildtool_depend>ament_cmake</buildtool_depend>
+
+  <exec_depend>sensors</exec_depend>
+  <exec_depend>arm</exec_depend>
+  <exec_depend>comms</exec_depend>
+  <exec_depend>topside</exec_depend>
 
   <test_depend>ament_lint_auto</test_depend>
   <test_depend>ament_lint_common</test_depend>
 
   <export>
     <build_type>ament_cmake</build_type>
+    <rosdoc2>rosdoc2.yaml</rosdoc2>
   </export>
 </package>

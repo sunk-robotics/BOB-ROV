@@ -3,7 +3,7 @@
 <package format="3">
   <name>comms</name>
   <version>0.0.0</version>
-  <description>TODO: Package description</description>
+  <description>WebRTC bridge for ROS telemetry and topside arm commands.</description>
   <maintainer email="rtificr@gmail.com">alachie</maintainer>
   <license>GPL-3.0-or-later</license>
 
@@ -13,12 +13,17 @@
   <test_depend>ament_lint_common</test_depend>
 
   <depend>libdatachannel_vendor</depend>
+  <depend>protobuf-dev</depend>
+  <depend>protocol</depend>
   <depend>geometry_msgs</depend>
   <depend>sensor_msgs</depend>
+  <depend>interfaces</depend>
   <depend>rclcpp_components</depend>
   <depend>ament_index_cpp</depend>
 
   <export>
     <build_type>ament_cmake</build_type>
+    <rosdoc2>rosdoc2.yaml</rosdoc2>
   </export>
+  <exec_depend>topside</exec_depend>
 </package>

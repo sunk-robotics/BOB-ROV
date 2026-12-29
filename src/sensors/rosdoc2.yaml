@@ -59,6 +59,6 @@ builders:
       doxyfile: "Doxyfile"
   - sphinx:
       name: "sensors"
+      sphinx_sourcedir: "docs"
       ## This path is relative to output staging.
-      doxygen_xml_directory: "generated/doxygen/xml"
       output_dir: ""

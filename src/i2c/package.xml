@@ -3,7 +3,7 @@
 <package format="3">
   <name>i2c</name>
   <version>0.0.0</version>
-  <description>TODO: Package description</description>
+  <description>C++ interfaces for Linux I2C transactions and scripted driver tests.</description>
   <maintainer email="rtificr@gmail.com">alachie</maintainer>
   <license>GPL-3.0-or-later</license>
 
@@ -16,5 +16,6 @@
 
   <export>
     <build_type>ament_cmake</build_type>
+    <rosdoc2>rosdoc2.yaml</rosdoc2>
   </export>
 </package>

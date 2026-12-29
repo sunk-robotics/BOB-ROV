@@ -1,0 +1,38 @@
+syntax = "proto3";
+
+package comms.wire;
+
+// All values are normalized to [-1, 1].
+message VehicleCommand {
+  float surge = 1;  // + forward
+  float sway = 2;   // + right
+  float heave = 3;  // + up
+  float yaw = 4;    // + clockwise seen from above
+}
+
+// Tool velocity as a fraction of maximum, each in [-1, 1].
+message EndEffectorVelocity {
+  float forward = 1;
+  float left = 2;
+  float up = 3;
+  float gripper = 4;  // rate, + closes
+}
+
+message JointPositions {
+  repeated float radians = 1;  // base to tip
+  float gripper_closed_fraction = 2;  // 0 open, 1 closed
+}
+
+message ArmCommand {
+  oneof target {
+    EndEffectorVelocity end_effector_velocity = 1;  // thumbsticks
+    JointPositions positions = 2;  // custom leader arm
+  }
+}
+
+// Sent on the unreliable channel at a fixed rate.
+message ControlFrame {
+  uint64 sequence = 1;  // starts at 1 on every new connection
+  VehicleCommand vehicle = 2;
+  ArmCommand arm = 3;  // absent means hold the arm still
+}

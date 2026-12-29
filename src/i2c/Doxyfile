@@ -1,0 +1,10 @@
+PROJECT_NAME           = "i2c"
+INPUT                  = include
+RECURSIVE              = YES
+FILE_PATTERNS          = *.hpp
+EXTRACT_ALL            = YES
+GENERATE_HTML          = YES
+GENERATE_LATEX         = NO
+@INCLUDE = ../../docs/doxygen/Doxyfile.theme
+INPUT                 += i2c-api.md
+USE_MDFILE_AS_MAINPAGE = i2c-api.md

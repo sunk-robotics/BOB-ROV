@@ -1,0 +1,14 @@
+PROJECT_NAME           = "comms"
+INPUT                  = include src
+RECURSIVE              = YES
+FILE_PATTERNS          = *.cpp *.hpp
+EXTRACT_ALL            = YES
+MACRO_EXPANSION        = YES
+EXPAND_ONLY_PREDEF     = YES
+PREDEFINED             = "RCLCPP_COMPONENTS_REGISTER_NODE(component_type)="
+SOURCE_BROWSER         = YES
+GENERATE_HTML          = YES
+GENERATE_LATEX         = NO
+@INCLUDE = ../../docs/doxygen/Doxyfile.theme
+INPUT                 += comms-api.md
+USE_MDFILE_AS_MAINPAGE = comms-api.md

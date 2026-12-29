@@ -1,0 +1,6 @@
+# Paths are relative to the package Doxyfile directory.
+GENERATE_TREEVIEW      = YES
+DISABLE_INDEX          = NO
+FULL_SIDEBAR           = NO
+HTML_COLORSTYLE        = LIGHT
+HTML_EXTRA_STYLESHEET  = ../../docs/doxygen/doxygen-awesome.css

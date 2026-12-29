@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ROV Telemetry</title>
+  <script src="protobuf.min.js" defer></script>
+  <script src="protocol_pb.js" defer></script>
+  <script src="js-yaml.min.js" defer></script>
+  <script src="gamepad_source.js" defer></script>
+  <script src="leader_arm_source.js" defer></script>
+  <script src="control_link.js" defer></script>
+  <script src="input_config.js" defer></script>
+  <script src="telemetry.js" defer></script>
+</head>
+<body>
+  <h1>ROV Telemetry</h1>
+  <button id="connect" type="button">Connect</button>
+  <button id="disconnect" type="button" disabled>Disconnect</button>
+  <p id="status" role="status">Disconnected</p>
+  <p id="input-status" role="alert"></p>
+  <pre id="telemetry">No telemetry received.</pre>
+</body>
+</html>

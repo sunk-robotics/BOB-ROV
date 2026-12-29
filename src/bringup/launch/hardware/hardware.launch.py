@@ -30,7 +30,10 @@ def generate_launch_description():
             container,
             hardware_launch('imu.launch.py', {'container': 'rov_container'}),
             hardware_launch('temp_humid.launch.py', {'container': 'rov_container'}),
+            hardware_launch('depth.launch.py', {'container': 'rov_container'}),
             hardware_launch('webrtc.launch.py', {'container': 'rov_container'}),
+            hardware_launch('arm.launch.py', {'container': 'rov_container'}),
             hardware_launch('camera.launch.py', {'container': 'rov_container'}),
+            hardware_launch('motor_controller.launch.py', {'container': 'rov_container'}),
         ]
     )

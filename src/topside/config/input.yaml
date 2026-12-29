@@ -1,0 +1,36 @@
+# Topside controls. The browser reads this file each time it connects.
+send_rate_hz: 100
+
+# To enable both arm inputs, set arm_enabled here and in bringup/config/hardware/webrtc.yaml.
+arm_enabled: false
+
+gamepad:
+  deadzone: 0.1
+  # Buttons: a, b, x, y, left_bumper, right_bumper, left_trigger, right_trigger
+  # Axes: left_x, left_y, right_x, right_y
+  arm_modifier: y # hold to drive the arm instead of the vehicle
+  throttle_multiplier:
+    initial: 1.0 # fraction of full vehicle throttle at connection, from 0 to 1
+    step: 0.1 # change per press, greater than 0 and at most 1
+    decrease_button: left_bumper
+    increase_button: right_bumper
+  vehicle:
+    surge: { axis: left_y }
+    sway: { axis: left_x }
+    heave: { axis: right_y }
+    yaw: { axis: right_x }
+  arm: # moves the end arm tip; the ROV does reverse kinematics and works out the joint speeds
+    forward: { axis: left_y, inverted: true }
+    left: { axis: left_x, inverted: true }
+    up: { axis: right_y, inverted: true }
+    gripper: { positive_button: right_trigger, negative_button: left_trigger }
+
+leader_arm:
+  device_name: Leader Arm # must appear in the USB product name
+  engage_button: 0
+  gripper_axis: 6
+  joints: # base to tip, matching joint_names in bringup/config/hardware/arm.yaml
+    - { axis: 0, degrees_at_minimum: -90, degrees_at_maximum: 90 }
+    - { axis: 1, degrees_at_minimum: -90, degrees_at_maximum: 90 }
+    - { axis: 2, degrees_at_minimum: -90, degrees_at_maximum: 90 }
+    - { axis: 3, degrees_at_minimum: -90, degrees_at_maximum: 90 }

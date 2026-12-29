@@ -1,0 +1,79 @@
+syntax = "proto3";
+
+package comms.wire;
+
+message Vector3 {
+  double x = 1;
+  double y = 2;
+  double z = 3;
+}
+
+message Quaternion {
+  double x = 1;
+  double y = 2;
+  double z = 3;
+  double w = 4;
+}
+
+// Sample stamps use the publishers' shared ROS clock. Zero means the stamp is unavailable.
+message PoseSample {
+  int64 measured_at_ns = 1;
+  Vector3 position = 2;
+  Quaternion orientation = 3;
+}
+
+message MotionSample {
+  int64 measured_at_ns = 1;
+  Vector3 linear = 2;
+  Vector3 angular = 3;
+}
+
+message ScalarSample {
+  int64 measured_at_ns = 1;
+  double value = 2;
+}
+
+message MotorRpmSample {
+  int64 measured_at_ns = 1;
+  // Controller channel order. NaN means that motor has no valid reading.
+  repeated float rpm = 2;
+}
+
+enum LimitsStatus {
+  LIMITS_PENDING = 0;
+  LIMITS_APPLIED = 1;
+  LIMITS_REJECTED = 2;
+  LIMITS_UNCONFIRMED = 3;
+}
+
+// NaN marks a current or voltage that is unavailable or uncalibrated.
+message MotorStatusSample {
+  int64 measured_at_ns = 1;
+  bool fault_latched = 2;
+  bool zero_throttle_required = 3;
+  bool rearm_required = 4;
+  LimitsStatus limits_status = 5;
+  uint32 dropped_frame_count = 6;
+  uint32 command_timeout_count = 7;
+  uint32 watchdog_reset_count = 8;
+  float controller_supply_volts = 9;
+  float supply_current_amps = 10;
+  repeated float esc_current_amps = 11;
+  repeated uint32 adc_raw = 12;  // VREFINT, supply current, ESC 1, ESC 2
+}
+
+// An absent sample means comms has never received that topic.
+message TelemetryFrame {
+  // Starts at one and increases for the lifetime of the sender.
+  uint64 sequence = 1;
+  int64 sent_at_ns = 2;
+  PoseSample pose = 3;
+  MotionSample velocity = 4;
+  MotionSample acceleration = 5;
+  ScalarSample pressure_pa = 6;
+  ScalarSample exterior_temperature_celsius = 7;
+  ScalarSample interior_temperature_celsius = 8;
+  ScalarSample relative_humidity_fraction = 9;
+  MotorRpmSample motor_rpm = 10;
+  MotorStatusSample motor_status = 11;
+}

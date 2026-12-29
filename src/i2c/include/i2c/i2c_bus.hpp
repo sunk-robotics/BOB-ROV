@@ -15,6 +15,8 @@
 #include <span>
 #include <system_error>
 
+#include "i2c/transport.hpp"
+
 #ifdef I2C_UTILS_ROS_LOGGING
 #  include <rclcpp/logging.hpp>
 #  define I2C_BUS_LOG_ERROR(fmt, ...) RCLCPP_ERROR(rclcpp::get_logger("I2cBus"), fmt, ##__VA_ARGS__)
@@ -24,7 +26,8 @@
     std::fprintf(stderr, "[I2cBus] ERROR: " fmt "\n", ##__VA_ARGS__)
 #endif
 
-class I2cBus
+/// Shared Linux I2C adapter handle with per-transaction locking within a process.
+class I2cBus : public i2c::Transport
 {
  public:
   I2cBus(const I2cBus&) = delete;
@@ -39,6 +42,9 @@ class I2cBus
   };
   static constexpr uint8_t kMaxBusNum = 1;
 
+  /// Opens the selected bus or returns the existing live handle for that bus.
+  /// @pre bus_num is BusNum::bus_0 or BusNum::bus_1.
+  /// @return The shared handle or a system error from opening the device.
   [[nodiscard]] static std::expected<std::shared_ptr<I2cBus>, std::error_code> get_instance(
       BusNum bus_num
   ) noexcept
@@ -68,6 +74,9 @@ class I2cBus
     return shared;
   }
 
+  /// Submits a sequence of Linux I2C messages in one I2C_RDWR call.
+  /// @param msgs Messages and buffer pointers that remain valid until the call returns.
+  /// @return Success for a nonnegative ioctl result or a system error for a negative result.
   [[nodiscard]] std::expected<void, std::error_code> transaction(std::span<i2c_msg> msgs) noexcept
   {
     i2c_rdwr_ioctl_data data{.msgs = msgs.data(), .nmsgs = static_cast<uint32_t>(msgs.size())};
@@ -79,25 +88,28 @@ class I2cBus
     return {};
   }
 
-  [[nodiscard]] std::expected<void, std::error_code>
-  transfer(uint8_t addr, std::span<const uint8_t> write_buf, std::span<uint8_t> read_buf) noexcept
+  [[nodiscard]] std::expected<void, std::error_code> transfer(
+      uint8_t address,
+      std::span<const uint8_t> transmit_buffer,
+      std::span<uint8_t> receive_buffer
+  ) noexcept override
   {
     i2c_msg msgs[2]{
-        {.addr = addr,
+        {.addr = address,
          .flags = 0,
-         .len = static_cast<uint16_t>(write_buf.size()),
-         .buf = const_cast<uint8_t*>(write_buf.data())},
-        {.addr = addr,
+         .len = static_cast<uint16_t>(transmit_buffer.size()),
+         .buf = const_cast<uint8_t*>(transmit_buffer.data())},
+        {.addr = address,
          .flags = I2C_M_RD,
-         .len = static_cast<uint16_t>(read_buf.size()),
-         .buf = read_buf.data()                       },
+         .len = static_cast<uint16_t>(receive_buffer.size()),
+         .buf = receive_buffer.data()                       },
     };
 
     return transaction(msgs);
   }
 
   [[nodiscard]] std::expected<void, std::error_code>
-  read(uint8_t addr, std::span<uint8_t> read_buf) noexcept
+  read(uint8_t addr, std::span<uint8_t> read_buf) noexcept override
   {
     i2c_msg msg{
         .addr = addr,
@@ -110,7 +122,7 @@ class I2cBus
   }
 
   [[nodiscard]] std::expected<void, std::error_code>
-  write(uint8_t addr, std::span<const uint8_t> write_buf) noexcept
+  write(uint8_t addr, std::span<const uint8_t> write_buf) noexcept override
   {
     i2c_msg msg{
         .addr = addr,
@@ -122,7 +134,7 @@ class I2cBus
     return transaction({&msg, 1});
   }
 
-  ~I2cBus()
+  ~I2cBus() override
   {
     if (fd_ >= 0) {
       if (::close(fd_) < 0) {

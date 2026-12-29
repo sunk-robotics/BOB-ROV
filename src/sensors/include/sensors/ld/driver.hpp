@@ -12,7 +12,7 @@
 #include <utility>
 #include <variant>
 
-#include <i2c/i2c_bus.hpp>
+#include "i2c/transport.hpp"
 #include "sensors/ld/calibration.hpp"
 #include "sensors/ld/error.hpp"
 #include "sensors/ld/measurement.hpp"
@@ -24,11 +24,7 @@ namespace sensors::ld
 /** The driver is a state machine. After `create()`, call `recover_step()` repeatedly until it
  * reports `RecoveryProgress::recovered` (it is reading the sensor's calibration registers);
  * then `trigger_measurement()` and poll `try_read_raw()`/`try_read()` until a value arrives. No
- * call evetarget_link_libraries(temp_humid_node PRIVATE
-  sensors_aht20
-  rclcpp::rclcpp
-  rclcpp_components::component
-  ${sensor_msgs_TARGETS})r sleeps. `next_action_time()` says when the next call will have something to do.
+ * call ever sleeps. `next_action_time()` says when the next call will have something to do.
  *
  * Consecutive measurement failures are counted internally; after `kFailureThreshold` of them the
  * driver reloads its calibration on its own. Callers can also force that with
@@ -37,12 +33,15 @@ class Driver
 {
  public:
   using SteadyClock = std::chrono::steady_clock;
+  using ReadClock = SteadyClock::time_point() noexcept;
 
  private:
   struct CalibrationLoadProgress
   {
-    std::array<uint16_t, Calibration::kRegisterCount> words{};
-    std::size_t words_loaded = 0;
+    constexpr CalibrationLoadProgress() noexcept : words{}, words_loaded(0) {}
+
+    std::array<uint16_t, Calibration::kRegisterCount> words;
+    std::size_t words_loaded;
   };
 
   /// The next register address is due to be written.
@@ -84,12 +83,13 @@ class Driver
   /// Creates a driver in the recovery state. Performs no bus traffic.
   /** @return The driver, or `ErrorCode::null_bus`. */
   [[nodiscard]] static std::expected<std::unique_ptr<Driver>, std::error_code> create(
-      std::shared_ptr<I2cBus> bus
+      std::shared_ptr<i2c::Transport> bus,
+      ReadClock& read_clock = SteadyClock::now
   ) noexcept
   {
     if (!bus)
       return std::unexpected(make_error_code(ErrorCode::null_bus));
-    return std::unique_ptr<Driver>(new Driver(std::move(bus)));
+    return std::unique_ptr<Driver>(new Driver(std::move(bus), read_clock));
   }
 
   /// True once the calibration is loaded (whether or not a measurement is in flight).
@@ -121,13 +121,13 @@ class Driver
       return awaiting->not_before;
     if (const auto* measuring = std::get_if<Measuring>(&state_))
       return measuring->triggered_at + kConversionTime;
-    return SteadyClock::now();
+    return read_clock_();
   }
 
   /// Abandons any measurement and restarts loading the calibration immediately.
   void request_recovery() noexcept
   {
-    state_ = RequestingRegister{CalibrationLoadProgress{}, SteadyClock::now()};
+    state_ = RequestingRegister{CalibrationLoadProgress{}, read_clock_()};
     consecutive_failures_ = 0;
   }
 
@@ -136,7 +136,7 @@ class Driver
    * made this attempt fail (loading restarts after `kRetryBackoff`). */
   [[nodiscard]] std::expected<RecoveryProgress, std::error_code> recover_step() noexcept
   {
-    const auto now = SteadyClock::now();
+    const auto now = read_clock_();
 
     if (const auto* requesting = std::get_if<RequestingRegister>(&state_)) {
       if (now < requesting->not_before)
@@ -195,7 +195,7 @@ class Driver
       return record_measurement_failure(written.error());
 
     // Stamp after the write returns: the sensor has been converting for at least this long.
-    state_ = Measuring{loaded_calibration, SteadyClock::now()};
+    state_ = Measuring{loaded_calibration, read_clock_()};
     return {};
   }
 
@@ -213,7 +213,7 @@ class Driver
       return std::unexpected(make_error_code(ErrorCode::no_measurement_in_progress));
 
     // Still converting: don't touch the bus.
-    if (SteadyClock::now() - measuring->triggered_at < kConversionTime)
+    if (read_clock_() - measuring->triggered_at < kConversionTime)
       return std::optional<RawMeasurement>{};
     const Calibration loaded_calibration = measuring->calibration;
 
@@ -251,9 +251,10 @@ class Driver
   }
 
  private:
-  explicit Driver(std::shared_ptr<I2cBus> bus)
+  explicit Driver(std::shared_ptr<i2c::Transport> bus, ReadClock& read_clock)
       : bus_(std::move(bus)),
-        state_(RequestingRegister{CalibrationLoadProgress{}, SteadyClock::now()})
+        read_clock_(read_clock),
+        state_(RequestingRegister{CalibrationLoadProgress{}, read_clock_()})
   {}
 
   /// Reads the three-byte response to a register request: status byte, then a big-endian word.
@@ -314,7 +315,8 @@ class Driver
   static constexpr SteadyClock::duration kConversionTime = std::chrono::milliseconds(8);
   static constexpr SteadyClock::duration kRetryBackoff = std::chrono::seconds(1);
 
-  std::shared_ptr<I2cBus> bus_;
+  std::shared_ptr<i2c::Transport> bus_;
+  ReadClock& read_clock_;
   LifecycleState state_;
   uint8_t consecutive_failures_ = 0;
 };

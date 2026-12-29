@@ -24,7 +24,7 @@ class PollPeriod
   [[nodiscard]] static std::expected<PollPeriod, std::error_code> create(Duration duration) noexcept
   {
     if (duration <= Duration::zero())
-      return std::unexpected(make_error_code(Aht20ErrorCode::invalid_poll_period));
+      return std::unexpected(make_error_code(ErrorCode::invalid_poll_period));
     return PollPeriod(duration);
   }
 
@@ -46,7 +46,7 @@ class BlockingReader
 {
  public:
   [[nodiscard]] static std::expected<BlockingReader, std::error_code> create(
-      std::shared_ptr<I2cBus> bus,
+      std::shared_ptr<i2c::Transport> bus,
       MeasureTimeout measure_timeout,
       PollPeriod poll_period
   ) noexcept

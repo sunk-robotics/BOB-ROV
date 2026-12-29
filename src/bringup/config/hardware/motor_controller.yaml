@@ -1,0 +1,28 @@
+motor_controller_node:
+  ros__parameters:
+    motor_pole_pairs: 7
+
+    spi_bus: 0
+    cs: 0
+    spi_speed: 100000
+
+    send_rate_hz: 100
+    command_timeout_ms: 500
+
+    soft_current_limit_milliamps: 40000
+    thruster_cap: [1000, 1000, 1000, 1000, 1000, 1000, 1000, 1000] # 0-1000
+    full_scale_rise_time_ms: 1000
+
+    throttle_topic: motor/throttle
+    rpm_topic: motor/RPM
+    status_topic: motor/status
+
+    # Current sensors: amps = (volts at the ADC pin - zero_volts) / volts_per_amp.
+    # A volts_per_amp of 0.0 means uncalibrated, and the current is shown as unavailable.
+    internal_reference_volts: 1.21 # STM32F405 typical VREFINT
+    supply_current_zero_volts: 0.0
+    supply_current_volts_per_amp: 0.0
+    esc_1_current_zero_volts: 0.0
+    esc_1_current_volts_per_amp: 0.0
+    esc_2_current_zero_volts: 0.0
+    esc_2_current_volts_per_amp: 0.0

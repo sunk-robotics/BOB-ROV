@@ -1,12 +1,16 @@
-comms:
-  webrtc_node:
-    ros__parameters:
-      pub_rate_hz: 50
+webrtc_node:
+  ros__parameters:
+    pub_rate_hz: 100
+    command_timeout_ms: 250
+    arm_enabled: false
+    arm_maximum_speed_metres_per_second: 0.05
 
-      pose_topic: rov/pose
-      twist_topic: rov/twist
-      accel_topic: rov/accel
-      pressure_topic: pressure/pressure
-      exterior_temp_topic: pressure/temp
-      interior_temp_topic: temphumid/temp
-      relative_humidity_topic: temphumid/humid
+    pose_topic: rov/pose
+    twist_topic: rov/twist
+    accel_topic: rov/accel
+    pressure_topic: pressure/pressure
+    exterior_temp_topic: pressure/temp
+    interior_temp_topic: temphumid/temp
+    relative_humidity_topic: temphumid/humid
+    motor_rpm_topic: motor/RPM
+    motor_status_topic: motor/status

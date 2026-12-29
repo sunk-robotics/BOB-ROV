@@ -14,8 +14,8 @@
 #include "sensors/aht20/error.hpp"
 #include "sensors/aht20/measure_timeout.hpp"
 #include "sensors/aht20/measurement.hpp"
-#include "sensors/checksum/cr8.hpp"
-#include "i2c/i2c_bus.hpp"
+#include "checksum/cr8.hpp"
+#include "i2c/transport.hpp"
 
 
 namespace sensors::aht20 
@@ -43,6 +43,7 @@ class Driver
   using LifecycleState = std::variant<AwaitingReset, AwaitingResetCompletion, AwaitingCalibration, Idle, Measuring>;
 
  public:
+  using ReadClock = SteadyClock::time_point() noexcept;
 
   enum class RecoveryProgress
   {
@@ -58,15 +59,17 @@ class Driver
   /// Creates a driver in the recovery state. Performs no bus traffic.
   /** @param bus I2C bus used to communicate with the sensor. Must not be null.
    *  @param measure_timeout Maximum time `try_read_raw()` waits for a triggered measurement.
+   *  @param read_clock Steady clock used for initialization and measurement timing.
    *  @return The driver, or `ErrorCode::null_bus`. */
   [[nodiscard]] static std::expected<std::unique_ptr<Driver>, std::error_code> create(
-      std::shared_ptr<I2cBus> bus,
-      MeasureTimeout measure_timeout
+      std::shared_ptr<i2c::Transport> bus,
+      MeasureTimeout measure_timeout,
+      ReadClock& read_clock = SteadyClock::now
   ) noexcept
   {
     if (!bus)
       return std::unexpected(make_error_code(ErrorCode::null_bus));
-    return std::unique_ptr<Driver>(new Driver(std::move(bus), measure_timeout));
+    return std::unique_ptr<Driver>(new Driver(std::move(bus), measure_timeout, read_clock));
   }
 
   /// True once the sensor is initialized (whether or not a measurement is in flight).
@@ -78,7 +81,7 @@ class Driver
   /// Abandons any measurement and restarts the reset/initialization sequence immediately.
   void request_recovery() noexcept
   {
-    state_ = AwaitingReset{SteadyClock::now()};
+    state_ = AwaitingReset{read_clock_()};
     consecutive_failures_ = 0;
   }
 
@@ -87,7 +90,7 @@ class Driver
    * made this attempt fail (the sequence restarts after `kRetryBackoff`). */
   [[nodiscard]] std::expected<RecoveryProgress, std::error_code> recover_step() noexcept
   {
-    const auto now = SteadyClock::now();
+    const auto now = read_clock_();
 
     if (const auto* awaiting_reset = std::get_if<AwaitingReset>(&state_)) {
       if (now < awaiting_reset->not_before)
@@ -142,7 +145,7 @@ class Driver
       return record_measurement_failure(written.error());
 
     // Stamp after the write returns: the sensor has been converting for at least this long.
-    state_ = Measuring{SteadyClock::now()};
+    state_ = Measuring{read_clock_()};
     return {};
   }
 
@@ -154,12 +157,12 @@ class Driver
   try_read_raw() noexcept
   {
     const auto* measuring = std::get_if<Measuring>(&state_);
-    if (measuring -# me llamas?== nullptr)
+    if (measuring == nullptr)
       return std::unexpected(make_error_code(ErrorCode::no_measurement_in_progress));
     const SteadyClock::time_point triggered_at = measuring->triggered_at;
 
     // Still converting: don't touch the bus.
-    if (SteadyClock::now() - triggered_at < MeasureTimeout::kMinimumConversionTime)
+    if (read_clock_() - triggered_at < MeasureTimeout::kMinimumConversionTime)
       return std::optional<RawMeasurement>{};
 
     std::array<uint8_t, 7> response{};
@@ -170,7 +173,7 @@ class Driver
 
     if ((response_view[0] & kMeasurementBusyMask) != 0) {
       // Checked after a read so that there is always at least one attempt.
-      if (SteadyClock::now() - triggered_at >= measure_timeout_.duration())
+      if (read_clock_() - triggered_at >= measure_timeout_.duration())
         return record_measurement_failure(make_error_code(ErrorCode::measurement_timed_out));
       return std::optional<RawMeasurement>{};
     }
@@ -192,10 +195,13 @@ class Driver
   }
 
  private:
-  explicit Driver(std::shared_ptr<I2cBus> bus, MeasureTimeout measure_timeout)
+  explicit Driver(
+      std::shared_ptr<i2c::Transport> bus, MeasureTimeout measure_timeout, ReadClock& read_clock
+  )
       : bus_(std::move(bus)),
         measure_timeout_(measure_timeout),
-        state_(AwaitingReset{SteadyClock::now() + kPowerOnDelay})
+        read_clock_(read_clock),
+        state_(AwaitingReset{read_clock_() + kPowerOnDelay})
   {}
 
   [[nodiscard]] std::expected<uint8_t, std::error_code> read_status() noexcept
@@ -246,8 +252,9 @@ class Driver
   static constexpr SteadyClock::duration kCalibrationTime = std::chrono::milliseconds(10);
   static constexpr SteadyClock::duration kRetryBackoff = std::chrono::seconds(1);
 
-  std::shared_ptr<I2cBus> bus_;
+  std::shared_ptr<i2c::Transport> bus_;
   MeasureTimeout measure_timeout_;
+  ReadClock& read_clock_;
   LifecycleState state_;
   uint8_t consecutive_failures_ = 0;
 };

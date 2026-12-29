@@ -69,12 +69,12 @@ struct Measurement
    *    RH = \frac{S_{\mathrm{RH}}}{2^{20}}
    * \f]
    * where \f$RH\f$ is a fraction (multiply by 100 for percent). */
-  [[nodiscard]] static constexpr Measurement from_raw(Measurement raw) noexcept
+  [[nodiscard]] static constexpr Measurement from_raw(RawMeasurement raw) noexcept
   {
     constexpr double kFullScale = 1048576.0;  // 2^20
     return Measurement{
-        .temperature_celsius = raw.temperature_celsius / kFullScale * 200.0 - 50.0,
-        .relative_humidity_fraction = raw.relative_humidity_fraction / kFullScale
+        .temperature_celsius = raw.temperature()  / kFullScale * 200.0 - 50.0,
+        .relative_humidity_fraction = raw.relative_humidity() / kFullScale
     };
   }
 };

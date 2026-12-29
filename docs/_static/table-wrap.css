@@ -1,0 +1,37 @@
+/* Let descriptions and long identifiers wrap in Sphinx tables. */
+table.docutils :is(th, td) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+table.docutils code.literal,
+table.docutils code.literal .pre {
+  white-space: normal;
+}
+
+/* Wrap code visually while preserving indentation and copied text. */
+.yue .highlight > pre,
+.yue pre.literal-block {
+  padding: 0.55rem 0.75rem;
+  font-size: 0.82rem;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* Give links in the page's contents list a visible underline. */
+.yue .toctree-wrapper a.reference {
+  text-decoration: underline;
+  text-decoration-color: var(--sy-c-link);
+  text-underline-offset: 0.18em;
+}
+
+.yue .toctree-wrapper a.reference:is(:hover, :focus-visible) {
+  color: var(--sy-c-link-hover);
+  text-decoration-color: currentColor;
+}
+
+/* Match Shibuya's guide links for the API link above the sidebar tree. */
+.sy-lside .api-reference-link:is(:hover, :focus-visible) {
+  color: var(--sy-c-link-hover);
+}

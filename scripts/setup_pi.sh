@@ -38,6 +38,12 @@ sudo apt update
 sudo apt install -y software-properties-common curl
 sudo add-apt-repository -y universe
 
+# Install Node.js 22 LTS and npm
+curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash -
+sudo apt install -y nodejs
+node --version
+npm --version
+
 # Enable SPI and I2C kernel modules
 if ! grep -q "dtparam=spi=on" /boot/firmware/config.txt; then
   echo "dtparam=spi=on" | sudo tee -a /boot/firmware/config.txt
@@ -60,7 +66,8 @@ sudo dpkg -i /tmp/ros2-apt-source.deb
 # Install ROS2 — ros-base instead of desktop (no GUI tools needed on headless Pi)
 # ros-dev-tools includes colcon, rosdep, vcstool and other build tools
 sudo apt update && sudo apt upgrade -y
-sudo apt install -y ros-jazzy-ros-base ros-dev-tools
+sudo apt install -y ros-jazzy-ros-base ros-dev-tools \
+  ros-jazzy-camera-info-manager ros-jazzy-cv-bridge #ros2 camera
 
 # Initialize rosdep (|| true so it doesn't fail if already initialized)
 sudo rosdep init || true
@@ -68,6 +75,12 @@ rosdep update
 
 # Source ROS2 for the rest of this script
 source /opt/ros/jazzy/setup.bash
+
+# add pivarity sdk to sources
+curl -s --compressed "https://arducam.github.io/arducam_ppa/KEY.gpg" | sudo apt-key add -
+sudo curl -s --compressed -o /etc/apt/sources.list.d/arducam_list_files.list \
+  "https://arducam.github.io/arducam_ppa/arducam_list_files.list"
+sudo apt update
 
 # libcamera Pi fork build dependencies
 # (not handled by rosdep as libcamera is a meson project outside the ROS ecosystem)
@@ -77,14 +90,11 @@ sudo apt install -y \
   libgnutls28-dev openssl libtiff-dev pybind11-dev \
   meson python3-colcon-meson \
   libglib2.0-dev libgstreamer-plugins-base1.0-dev \
-  libudev-dev libyaml-dev
+  libudev-dev libyaml-dev ros-jazzy-ament-cmake-vendor-package \
+  arducam-pivariety-sdk-dev
 
 # Import source dependencies (libcamera Pi fork, camera_ros, bno055)
 vcs import src/ <dependencies.repos
-
-# Remove empty subproject dirs that block Meson's wrap fallback
-# don't know why but sometimes this is an issue
-rm -rf src/libcamera/subprojects/libpisp
 
 # Initialize submodules
 git -C src/libcamera submodule update --init --recursive

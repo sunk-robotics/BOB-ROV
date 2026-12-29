@@ -6,7 +6,7 @@
 #include <thread>
 #include <utility>
 
-#include <i2c/i2c_bus.hpp>
+#include "i2c/transport.hpp"
 #include "sensors/ld/driver.hpp"
 #include "sensors/ld/error.hpp"
 #include "sensors/ld/measurement.hpp"
@@ -23,7 +23,7 @@ class BlockingReader
 {
  public:
   [[nodiscard]] static std::expected<BlockingReader, std::error_code> create(
-      std::shared_ptr<I2cBus> bus
+      std::shared_ptr<i2c::Transport> bus
   ) noexcept
   {
     auto driver = Driver::create(std::move(bus));

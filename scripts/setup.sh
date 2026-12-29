@@ -3,8 +3,8 @@
 
 set -e # stop on any error
 
-PI="sunk@bob-rov-rp5"
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+PI="sunk@192.168.0.64"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 # Ubuntu Pro token is required for the realtime kernel.
 # Prompts for it unless UBUNTU_PRO_TOKEN is already set in the environment.
